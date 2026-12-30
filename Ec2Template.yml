@@ -2,14 +2,58 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: "To Text the Ec2 Instance"
 
 
+Parameters:
+  Ec2InstanceAMI:
+    Description: Choose your AMI
+    Type: AWS::EC2::Image::Id
+  
+  Ec2InstanceType:
+    Description: Choose your instance type
+    Type: String
+    Default: t3.micro
+    AllowedValues:
+      - t3.micro
+      - t3.small
+      - c7i-flex.large
+
+  Ec2InstanceKey:
+    Description: Choose your key pair
+    Type: AWS::EC2::KeyPair::KeyName
+    Default: demo
+
+  Ec2InstanceVpcId:
+    Description: Choose your VPC
+    Type: AWS::EC2::VPC::Id
+    Default: vpc-0e62679388a50eec9
+
+  Ec2InstnaceSubnetId:
+    Description: Choose your subnet
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-07665de13105a5d7f
+
+  SshSourceCiDR:
+    Description: Enter your public IP with CIDR
+    Type: String
+    Default: 137.97.163.135/32
+
+  Applicationport:
+    Description: Enter the application port number
+    Type: Number
+    Default: 8000
+    MinValue: 1
+    MaxValue: 65535
+  
+
+  
+
 Resources:
   MyEC2Instances:
     Type: AWS::EC2::Instance
     Properties:
-      ImageId: "ami-0effa751368f23f99"
-      InstanceType: "t3.micro"
-      KeyName: "demo"
-      SubnetId: subnet-07665de13105a5d7f
+      ImageId: !Ref Ec2InstanceAMI
+      InstanceType: !Ref Ec2InstanceType
+      KeyName: !Ref Ec2InstanceKey
+      SubnetId: !Ref  Ec2InstnaceSubnetId
       SecurityGroupIds: 
         - !Ref MySecuritGroup
       
@@ -19,15 +63,15 @@ Resources:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupDescription: "Allow Ssh Access"
-      VpcId: vpc-0e62679388a50eec9
+      VpcId: !Ref Ec2InstanceVpcId
       SecurityGroupIngress: 
         - IpProtocol: tcp
           FromPort: 22
           ToPort: 22
-          CidrIp: 137.97.163.135/32
+          CidrIp: !Ref SshSourceCiDR
         - IpProtocol: tcp
-          FromPort: 80
-          ToPort: 80
+          FromPort: !Ref Applicationport
+          ToPort: !Ref Applicationport
           CidrIp: 0.0.0.0/0
       Tags:
         - Key: test
