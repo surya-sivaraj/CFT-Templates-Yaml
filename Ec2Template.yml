@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "To Text the Ec2 Instance"
+
+
+Resources:
+  MyEC2Instances:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: "ami-0effa751368f23f99"
+      InstanceType: "t3.micro"
+      KeyName: "demo"
+      SubnetId: subnet-07665de13105a5d7f
+      SecurityGroupIds: 
+        - !Ref MySecuritGroup
+      
+
+    
+  MySecuritGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: "Allow Ssh Access"
+      VpcId: vpc-0e62679388a50eec9
+      SecurityGroupIngress: 
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 137.97.163.135/32
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: test
+          Value: Cft
+
+Outputs:
+     Ec2InstanceId:
+       Description: Name of the EC2
+       Value: !Ref MyEC2Instances
+     
+     Ec2PublicIp:
+       Description: public ip of the Ec2
+       Value: !GetAtt  MyEC2Instances.PublicIp
+
+     
+     Ec2PrivateIp:
+       Description: private ip of the Ec2
+       Value: !GetAtt  MyEC2Instances.PrivateIp
+     
+    
+     SecurityGroupId:
+       Description: SecurityGroup of the EC2
+       Value: !Ref MySecuritGroup

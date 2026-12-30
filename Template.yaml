@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: Create an S3 Bucket
+
+Parameters:
+  S3BucketName:
+    Type: String
+    Description: Please choose the bucket name
+    AllowedPattern: '^[a-z0-9.-]+$'
+    MinLength: 3
+    MaxLength: 22
+    AllowedValues: 
+       - surya-bucket-test2.com
+       - surya-bucket-test1.com
+       - surya-bucket-test3.com
+
+ 
+
+Outputs:
+  BucketName:
+    Description: Bucket is created
+    Value: !Ref MYfirstBucket
+  
+  BucketArn:
+    Description: Testing !GetAtt logicalNameOfResource.attributeName
+    Value: !GetAtt MYfirstBucket.Arn
+  
+  BucketDomain:
+    Description: Testing GetAtt DomainName
+    Value: !GetAtt MYfirstBucket.DomainName
+  
+  BucketMessage:
+    Description: Testing !Sub String
+    Value: !Sub 'My bucket is ${MYfirstBucket}'
+
+Resources:
+  MYfirstBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Ref S3BucketName
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: spring
+          Value: Boot
+        - Key: storage
+          Value: use
