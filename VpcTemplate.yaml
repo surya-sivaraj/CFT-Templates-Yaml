@@ -1,0 +1,367 @@
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Multi-AZ VPC Infrastructure - AWS Learning
+
+Parameters:
+  MyVPCvpcCidr:
+    Type: String
+    Default: 10.0.0.0/16
+
+Resources:
+
+  # VPC
+  MyVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref MyVPCvpcCidr
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags:
+        - Key: Name
+          Value: Test
+
+  # Public Subnet 1
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref MyVPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: ap-south-1a
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: Test-Subnet-public-ap-1a
+
+  # Public Subnet 2
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref MyVPC
+      CidrBlock: 10.0.2.0/24
+      AvailabilityZone: ap-south-1b
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: Test-Subnet-public-ap-1b
+
+  # Private Subnet 1
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref MyVPC
+      CidrBlock: 10.0.3.0/24
+      AvailabilityZone: ap-south-1a
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: Test-Subnet-private-ap-1a
+
+  # Private Subnet 2
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref MyVPC
+      CidrBlock: 10.0.4.0/24
+      AvailabilityZone: ap-south-1b
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: Test-Subnet-private-ap-1b
+
+  # Internet Gateway
+  MyInternetGateWay:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: Test-IGW
+
+  # Attach Internet Gateway
+  MyInternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref MyVPC
+      InternetGatewayId: !Ref MyInternetGateWay
+
+  # Public Route Table
+  MYPublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref MyVPC
+      Tags:
+        - Key: Name
+          Value: Test-public-Rt
+
+  # Public Route
+  MypublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: MyInternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref MYPublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref MyInternetGateWay
+
+  # Public Subnet Associations
+  MypublicRouteSubnetAsso1:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref MYPublicRouteTable
+      SubnetId: !Ref PublicSubnet1
+
+  MypublicRouteSubnetAsso2:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref MYPublicRouteTable
+      SubnetId: !Ref PublicSubnet2
+
+  # Private Route Table 1
+  MyPrivateRouteTable1:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref MyVPC
+      Tags:
+        - Key: Name
+          Value: Test-private-Rt-1
+
+  # Private Route Table 2
+  MyPrivateRouteTable2:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref MyVPC
+      Tags:
+        - Key: Name
+          Value: Test-private-Rt-2
+
+  # Private Subnet Associations
+  MyPrivateRouteTableAsso1:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref MyPrivateRouteTable1
+      SubnetId: !Ref PrivateSubnet1
+
+  MyPrivateRouteTableAsso2:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref MyPrivateRouteTable2
+      SubnetId: !Ref PrivateSubnet2
+
+  # Elastic IP 1
+  MyEip1:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: Test-NAT-EIP-ap-1a
+
+  # Elastic IP 2
+  MyEip2:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: Test-NAT-EIP-ap-1b
+
+  # NAT Gateway 1 - ap-south-1a
+  MyNatGateway1:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      SubnetId: !Ref PublicSubnet1
+      AllocationId: !GetAtt MyEip1.AllocationId
+      Tags:
+        - Key: Name
+          Value: Test-NAT-Gateway-ap-1a
+
+  # NAT Gateway 2 - ap-south-1b
+  MyNatGateway2:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      SubnetId: !Ref PublicSubnet2
+      AllocationId: !GetAtt MyEip2.AllocationId
+      Tags:
+        - Key: Name
+          Value: Test-NAT-Gateway-ap-1b
+
+  # Private Route 1
+  MyPrivateRoute1:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref MyPrivateRouteTable1
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref MyNatGateway1
+
+  # Private Route 2
+  MyPrivateRoute2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref MyPrivateRouteTable2
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref MyNatGateway2
+  
+  MySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow SSH and HTTP
+      VpcId: !Ref MyVPC
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: 137.97.163.135/32
+        - IpProtocol: tcp
+          FromPort: 8000
+          ToPort: 8000
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: my-Test-Sg
+  
+  MyPublicNACL:
+    Type: AWS::EC2::NetworkAcl
+    Properties:
+      VpcId: !Ref MyVPC
+      Tags:
+        - Key: Name
+          Value: Test-Public-NACL
+  
+  MyPublicNACLAssociation1:
+    Type: AWS::EC2::SubnetNetworkAclAssociation
+    Properties:
+      NetworkAclId: !Ref MyPublicNACL
+      SubnetId: !Ref PublicSubnet1
+  
+  MyPublicNACLAssociation2:
+    Type: AWS::EC2::SubnetNetworkAclAssociation
+    Properties:
+      NetworkAclId: !Ref MyPublicNACL
+      SubnetId: !Ref PublicSubnet2
+  
+  MyPublicNaclInbound:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref MyPublicNACL
+      RuleAction: allow
+      RuleNumber: 100
+      Protocol: "6"
+      Egress: false
+      CidrBlock: 137.97.163.135/32
+      PortRange:
+        From: 22
+        To: 22
+  MyPublicNaclHttpInbound:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref MyPublicNACL
+      RuleNumber: 110
+      Protocol: "6"
+      RuleAction: allow
+      Egress: false
+      CidrBlock: 0.0.0.0/0
+      PortRange:
+        From: 8000
+        To: 8000
+  MyPublicNaclOutbound:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref MyPublicNACL
+      RuleNumber: 100
+      Protocol: "-1"
+      RuleAction: allow
+      Egress: true
+      CidrBlock: 0.0.0.0/0
+  MyPrivateNACL:
+    Type: AWS::EC2::NetworkAcl
+    Properties:
+      VpcId: !Ref MyVPC
+      Tags:
+        - Key: Name
+          Value: Test-Private-NACL
+  MyPrivateNACLAssociation1:
+    Type: AWS::EC2::SubnetNetworkAclAssociation
+    Properties:
+      NetworkAclId: !Ref MyPrivateNACL
+      SubnetId: !Ref PrivateSubnet1
+
+  MyPrivateNACLAssociation2:
+    Type: AWS::EC2::SubnetNetworkAclAssociation
+    Properties:
+      NetworkAclId: !Ref MyPrivateNACL
+      SubnetId: !Ref PrivateSubnet2
+  MyPrivateNaclInboundApp:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref MyPrivateNACL
+      RuleNumber: 100
+      Protocol: "6"
+      RuleAction: allow
+      Egress: false
+      CidrBlock: 10.0.0.0/16
+      PortRange:
+        From: 8000
+        To: 8000
+  MyPrivateNaclOutbound:
+    Type: AWS::EC2::NetworkAclEntry
+    Properties:
+      NetworkAclId: !Ref MyPrivateNACL
+      RuleNumber: 100
+      Protocol: "-1"
+      RuleAction: allow
+      Egress: true
+      CidrBlock: 0.0.0.0/0
+
+
+
+Outputs:
+
+  MYvpcId:
+    Description: ID of the VPC
+    Value: !Ref MyVPC
+
+  PublicSubnet1Id:
+    Description: ID of Public Subnet 1
+    Value: !Ref PublicSubnet1
+
+  PublicSubnet2Id:
+    Description: ID of Public Subnet 2
+    Value: !Ref PublicSubnet2
+
+  PrivateSubnet1Id:
+    Description: ID of Private Subnet 1
+    Value: !Ref PrivateSubnet1
+
+  PrivateSubnet2Id:
+    Description: ID of Private Subnet 2
+    Value: !Ref PrivateSubnet2
+
+  NATGateway1Id:
+    Description: ID of NAT Gateway 1
+    Value: !Ref MyNatGateway1
+
+  NATGateway2Id:
+    Description: ID of NAT Gateway 2
+    Value: !Ref MyNatGateway2
+
+  InternetGatewayId:
+    Description: ID of Internet Gateway
+    Value: !Ref MyInternetGateWay
+
+  PublicRouteTableId:
+    Description: ID of Public Route Table
+    Value: !Ref MYPublicRouteTable
+
+  PrivateRouteTable1Id:
+    Description: ID of Private Route Table 1
+    Value: !Ref MyPrivateRouteTable1
+
+  PrivateRouteTable2Id:
+    Description: ID of Private Route Table 2
+    Value: !Ref MyPrivateRouteTable2
+
+  ElasticIP1AllocationId:
+    Description: Elastic IP 1 Allocation ID
+    Value: !GetAtt MyEip1.AllocationId
+
+  ElasticIP2AllocationId:
+    Description: Elastic IP 2 Allocation ID
+    Value: !GetAtt MyEip2.AllocationId
